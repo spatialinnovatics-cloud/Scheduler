@@ -2,8 +2,8 @@ import { DEFAULTS, MIN, MIN_TARGET, addDays, londonDate, londonTime, upcoming, t
 import { planWeek, checkEvent, emptyPlan, mondayOf, readPlan, weekday } from './schedule.js';
 const $ = id => document.getElementById(id);
 const KEY = 'scheduler-settings', PLAN_KEY = 'scheduler-plan';
-let s = { ...DEFAULTS }, times = {}, alarm = null, plan = emptyPlan(), day = londonDate(new Date());
-try { plan = readPlan(localStorage.getItem(PLAN_KEY)); } catch { /* no plan yet */ }
+let hasPlan = false, s = { ...DEFAULTS }, times = {}, alarm = null, plan = emptyPlan(), day = londonDate(new Date());
+try { plan = readPlan(localStorage.getItem(PLAN_KEY)); hasPlan = true; } catch { /* no plan yet */ }
 try {
   const saved = JSON.parse(localStorage.getItem(KEY)) || {};
   for (const k in DEFAULTS) if (Number.isFinite(saved[k])) s[k] = saved[k];
@@ -87,15 +87,19 @@ $('form').onsubmit = ev => {
   plan.events.push(e); day = date; $('form').reset(); $('eDate').value = day; $('adder').open = false; savePlan(r.notice);
 };
 $('save').onclick = () => download(JSON.stringify({ ...plan, settings: s }), 'application/json', 'my-schedule.json');
+function usePlan({ settings, ...p }) {
+  plan = p;
+  for (const k in DEFAULTS) if (Number.isFinite(settings?.[k])) s[k] = settings[k];
+  s.target = Math.max(MIN_TARGET, s.target);
+  for (const k in DEFAULTS) $(k).value = s[k];
+  return put(PLAN_KEY, plan) && put(KEY, s);
+}
 $('load').onchange = async ev => {
   const file = ev.target.files[0]; if (!file) return;
   try {
-    const { settings, ...p } = readPlan(await file.text());
+    const p = readPlan(await file.text());
     if (plan.events.length && !confirm('Replace the events you have now with this plan?')) return;
-    plan = p;
-    for (const k in DEFAULTS) if (Number.isFinite(settings?.[k])) { s[k] = settings[k]; $(k).value = s[k]; }
-    s.target = Math.max(MIN_TARGET, s.target);
-    $('planStatus').textContent = put(PLAN_KEY, plan) && put(KEY, s) ? `Plan loaded with ${plan.events.length} events.` : 'Plan loaded, but this browser could not save it.';
+    $('planStatus').textContent = usePlan(p) ? `Plan loaded with ${plan.events.length} events.` : 'Plan loaded, but this browser could not save it.';
     if (alarm && !alarm.ringing) Object.assign(alarm, nextWake());
     render(); renderDay(); showAlarm();
   } catch { $('planStatus').textContent = 'That file is not a Scheduler plan. Nothing was changed.'; }
@@ -170,7 +174,9 @@ $('bedside').onclick = () => {
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { render(); keepAwake(); } });
 
 try {
-  const r = await fetch('times.json'); if (!r.ok) throw 0; times = await r.json(); render(); renderDay();
+  const r = await fetch('times.json'); if (!r.ok) throw 0; times = await r.json();
+  if (!hasPlan) try { usePlan(readPlan(await (await fetch('starter.json')).text())); } catch { /* start with no events */ }
+  render(); renderDay();
 } catch { $('note').textContent = 'Could not load the timetable. Reload to try again.'; }
 setInterval(render, MIN);
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');

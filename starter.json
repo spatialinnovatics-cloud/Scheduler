@@ -1,0 +1,616 @@
+{
+ "version": 1,
+ "start": "2026-12-28",
+ "settings": {
+  "wakeOffset": 0,
+  "ishaBuffer": 15,
+  "target": 420,
+  "restGap": 30,
+  "wakeBy": 300,
+  "bedAt": 1320
+ },
+ "events": [
+  {
+   "id": "routine",
+   "title": "Morning routine",
+   "kind": "routine",
+   "minutes": 60,
+   "days": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6
+   ]
+  },
+  {
+   "id": "work",
+   "title": "Work",
+   "kind": "fixed",
+   "days": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "start": "10:00",
+   "end": "19:00"
+  },
+  {
+   "id": "work-sun",
+   "title": "Work",
+   "kind": "fixed",
+   "days": [
+    0
+   ],
+   "start": "11:00",
+   "end": "17:00"
+  },
+  {
+   "id": "deep",
+   "title": "Deep-work",
+   "kind": "study",
+   "days": [
+    5,
+    6
+   ],
+   "start": "06:00",
+   "end": "12:00"
+  },
+  {
+   "id": "study",
+   "title": "Study",
+   "kind": "study",
+   "days": [
+    5,
+    6
+   ],
+   "start": "13:00",
+   "end": "17:00"
+  },
+  {
+   "id": "extra",
+   "title": "Extra study",
+   "kind": "study",
+   "days": [
+    5,
+    6
+   ],
+   "start": "17:30",
+   "end": "22:30",
+   "except": [
+    "2027-05-14",
+    "2027-05-15",
+    "2027-05-16",
+    "2027-05-21",
+    "2027-05-22",
+    "2027-05-23"
+   ]
+  },
+  {
+   "id": "sun-study",
+   "title": "Study",
+   "kind": "study",
+   "days": [
+    0
+   ],
+   "start": "06:00",
+   "end": "08:30"
+  },
+  {
+   "id": "meal",
+   "title": "Meal prep",
+   "kind": "activity",
+   "days": [
+    0
+   ],
+   "start": "08:30",
+   "end": "10:30"
+  },
+  {
+   "id": "sun-extra",
+   "title": "Extra study",
+   "kind": "study",
+   "days": [
+    0
+   ],
+   "start": "17:00",
+   "end": "20:00",
+   "except": [
+    "2027-05-14",
+    "2027-05-15",
+    "2027-05-16",
+    "2027-05-21",
+    "2027-05-22",
+    "2027-05-23"
+   ]
+  },
+  {
+   "id": "exercise-1",
+   "title": "Exercise",
+   "kind": "activity",
+   "days": [
+    2,
+    4
+   ],
+   "start": "19:45",
+   "end": "21:45",
+   "from": "2027-03-01"
+  },
+  {
+   "id": "exercise-2",
+   "title": "Exercise",
+   "kind": "activity",
+   "days": [
+    0
+   ],
+   "start": "17:30",
+   "end": "19:45",
+   "from": "2027-03-01"
+  },
+  {
+   "id": "exercise-3",
+   "title": "Exercise",
+   "kind": "activity",
+   "days": [
+    1,
+    3
+   ],
+   "start": "19:45",
+   "end": "21:45",
+   "from": "2027-03-01"
+  },
+  {
+   "id": "exercise-4",
+   "title": "Exercise",
+   "kind": "activity",
+   "days": [
+    6
+   ],
+   "start": "17:15",
+   "end": "19:15",
+   "from": "2027-03-01"
+  },
+  {
+   "id": "practice",
+   "title": "Practice session",
+   "kind": "activity",
+   "days": [
+    6
+   ],
+   "start": "21:00",
+   "end": "22:30",
+   "from": "2027-06-12",
+   "until": "2027-11-21"
+  }
+ ],
+ "phases": [
+  {
+   "from": "2026-12-28",
+   "name": "Phase 1: DSA fundamentals"
+  },
+  {
+   "from": "2027-02-22",
+   "name": "Phases 2 and 3: DSA and SQL"
+  },
+  {
+   "from": "2027-06-14",
+   "name": "Phase 4: ML fundamentals"
+  },
+  {
+   "from": "2027-08-02",
+   "name": "Phase 5: ML system design"
+  },
+  {
+   "from": "2027-09-27",
+   "name": "Phase 6"
+  },
+  {
+   "from": "2027-11-22",
+   "name": "Phase 7"
+  }
+ ],
+ "dayNotes": {},
+ "notes": {
+  "2027-01-01": {
+   "deep": "Big-O: session A (learn the concept, code from scratch, keep notes and working code), then session B (5 problems, problem log)",
+   "study": "Big-O: pool and redo",
+   "extra": "Big-O: session C (2 timed problems, 30 min each, then a cheat sheet)"
+  },
+  "2027-01-02": {
+   "deep": "Arrays and strings: session A (learn the concept, code from scratch, keep notes and working code), then session B (5 problems, problem log)",
+   "study": "Arrays and strings: pool and redo",
+   "extra": "Arrays and strings: session C (2 timed problems, 30 min each, then a cheat sheet)"
+  },
+  "2027-01-03": {
+   "sun-study": "Redo list",
+   "sun-extra": "Weekly review and prep"
+  },
+  "2027-01-08": {
+   "deep": "Hash maps and sets: session A (learn the concept, code from scratch, keep notes and working code), then session B (5 problems, problem log)",
+   "study": "Hash maps and sets: pool and redo",
+   "extra": "Hash maps and sets: session C (2 timed problems, 30 min each, then a cheat sheet)"
+  },
+  "2027-01-09": {
+   "deep": "Two pointers and sliding window: session A (learn the concept, code from scratch, keep notes and working code), then session B (5 problems, problem log)",
+   "study": "Two pointers and sliding window: pool and redo",
+   "extra": "Two pointers and sliding window: session C (2 timed problems, 30 min each, then a cheat sheet)"
+  },
+  "2027-01-10": {
+   "sun-study": "Redo list",
+   "sun-extra": "Weekly review and prep"
+  },
+  "2027-01-15": {
+   "deep": "Stacks and queues: session A (learn the concept, code from scratch, keep notes and working code), then session B (5 problems, problem log)",
+   "study": "Stacks and queues: pool and redo",
+   "extra": "Stacks and queues: session C (2 timed problems, 30 min each, then a cheat sheet)"
+  },
+  "2027-01-16": {
+   "deep": "Sorting and binary search: session A (learn the concept, code from scratch, keep notes and working code), then session B (5 problems, problem log)",
+   "study": "Sorting and binary search: pool and redo",
+   "extra": "Sorting and binary search: session C (2 timed problems, 30 min each, then a cheat sheet)"
+  },
+  "2027-01-17": {
+   "sun-study": "Redo list",
+   "sun-extra": "Weekly review and prep"
+  },
+  "2027-01-22": {
+   "deep": "Linked lists: session A (learn the concept, code from scratch, keep notes and working code), then session B (5 problems, problem log)",
+   "study": "Linked lists: pool and redo",
+   "extra": "Linked lists: session C (2 timed problems, 30 min each, then a cheat sheet)"
+  },
+  "2027-01-23": {
+   "deep": "Recursion and backtracking: session A (learn the concept, code from scratch, keep notes and working code), then session B (5 problems, problem log)",
+   "study": "Recursion and backtracking: pool and redo",
+   "extra": "Recursion and backtracking: session C (2 timed problems, 30 min each, then a cheat sheet)"
+  },
+  "2027-01-24": {
+   "sun-study": "Redo list",
+   "sun-extra": "Weekly review and prep"
+  },
+  "2027-01-29": {
+   "deep": "Trees and BSTs: session A (learn the concept, code from scratch, keep notes and working code), then session B (5 problems, problem log)",
+   "study": "Trees and BSTs: pool and redo",
+   "extra": "Trees and BSTs: session C (2 timed problems, 30 min each, then a cheat sheet)"
+  },
+  "2027-01-30": {
+   "deep": "Heaps and priority queues: session A (learn the concept, code from scratch, keep notes and working code), then session B (5 problems, problem log)",
+   "study": "Heaps and priority queues: pool and redo",
+   "extra": "Heaps and priority queues: session C (2 timed problems, 30 min each, then a cheat sheet)"
+  },
+  "2027-01-31": {
+   "sun-study": "Redo list",
+   "sun-extra": "Weekly review and prep"
+  },
+  "2027-02-05": {
+   "deep": "Tries: session A (learn the concept, code from scratch, keep notes and working code), then session B (5 problems, problem log)",
+   "study": "Tries: pool and redo",
+   "extra": "Tries: session C (2 timed problems, 30 min each, then a cheat sheet)"
+  },
+  "2027-02-06": {
+   "deep": "Graphs BFS and DFS: session A (learn the concept, code from scratch, keep notes and working code), then session B (5 problems, problem log)",
+   "study": "Graphs BFS and DFS: pool and redo",
+   "extra": "Graphs BFS and DFS: session C (2 timed problems, 30 min each, then a cheat sheet)"
+  },
+  "2027-02-07": {
+   "sun-study": "Redo list",
+   "sun-extra": "Weekly review and prep"
+  },
+  "2027-02-12": {
+   "deep": "Greedy and intervals: session A (learn the concept, code from scratch, keep notes and working code), then session B (5 problems, problem log)",
+   "study": "Greedy and intervals: pool and redo",
+   "extra": "Greedy and intervals: session C (2 timed problems, 30 min each, then a cheat sheet)"
+  },
+  "2027-02-13": {
+   "deep": "Prefix sums and bit manipulation: session A (learn the concept, code from scratch, keep notes and working code), then session B (5 problems, problem log)",
+   "study": "Prefix sums and bit manipulation: pool and redo",
+   "extra": "Prefix sums and bit manipulation: session C (2 timed problems, 30 min each, then a cheat sheet)"
+  },
+  "2027-02-14": {
+   "sun-study": "Redo list",
+   "sun-extra": "Weekly review and prep"
+  },
+  "2027-02-19": {
+   "deep": "Dynamic programming: session A (learn the concept, code from scratch, keep notes and working code), then two B sessions (5 problems each, problem log)",
+   "study": "Dynamic programming: pool and redo",
+   "extra": "Dynamic programming: session C (2 timed problems, 30 min each, then a cheat sheet)"
+  },
+  "2027-02-20": {
+   "deep": "Phase 1 checkpoint",
+   "study": "Phase 1 checkpoint",
+   "extra": "Phase 1 checkpoint"
+  },
+  "2027-02-21": {
+   "sun-study": "Phase 1 mock",
+   "sun-extra": "Weekly review and prep"
+  },
+  "2027-02-26": {
+   "deep": "Dijkstra and topological sort: session A (learn the concept, code from scratch, keep notes and working code), then session B (5 problems, problem log)",
+   "study": "Dijkstra and topological sort: pool and redo",
+   "extra": "Dijkstra and topological sort: session C (2 timed problems, 30 min each, then a cheat sheet)"
+  },
+  "2027-02-27": {
+   "deep": "SQL practice",
+   "study": "SQL practice",
+   "extra": "SQL practice"
+  },
+  "2027-02-28": {
+   "sun-study": "Redo list",
+   "sun-extra": "Weekly review and prep"
+  },
+  "2027-03-05": {
+   "deep": "Union-Find and MST: session A (learn the concept, code from scratch, keep notes and working code), then session B (5 problems, problem log)",
+   "study": "Union-Find and MST: pool and redo",
+   "extra": "Union-Find and MST: session C (2 timed problems, 30 min each, then a cheat sheet)"
+  },
+  "2027-03-06": {
+   "deep": "SQL practice",
+   "study": "SQL practice",
+   "extra": "SQL practice"
+  },
+  "2027-03-07": {
+   "sun-study": "Redo list",
+   "sun-extra": "Weekly review and prep"
+  },
+  "2027-03-12": {
+   "deep": "Monotonic stack and queue: session A (learn the concept, code from scratch, keep notes and working code), then session B (5 problems, problem log)",
+   "study": "Monotonic stack and queue: pool and redo",
+   "extra": "Monotonic stack and queue: session C (2 timed problems, 30 min each, then a cheat sheet)"
+  },
+  "2027-03-13": {
+   "deep": "SQL practice",
+   "study": "SQL practice",
+   "extra": "SQL practice"
+  },
+  "2027-03-14": {
+   "sun-study": "Redo list",
+   "sun-extra": "Weekly review and prep"
+  },
+  "2027-03-19": {
+   "deep": "Divide and conquer and quickselect: session A (learn the concept, code from scratch, keep notes and working code), then session B (5 problems, problem log)",
+   "study": "Divide and conquer and quickselect: pool and redo",
+   "extra": "Divide and conquer and quickselect: session C (2 timed problems, 30 min each, then a cheat sheet)"
+  },
+  "2027-03-20": {
+   "deep": "SQL practice",
+   "study": "SQL practice",
+   "extra": "SQL practice"
+  },
+  "2027-03-21": {
+   "sun-study": "Redo list",
+   "sun-extra": "Weekly review and prep"
+  },
+  "2027-03-26": {
+   "deep": "String algorithms: session A (learn the concept, code from scratch, keep notes and working code), then session B (5 problems, problem log)",
+   "study": "String algorithms: pool and redo",
+   "extra": "String algorithms: session C (2 timed problems, 30 min each, then a cheat sheet)"
+  },
+  "2027-03-27": {
+   "deep": "SQL practice",
+   "study": "SQL practice",
+   "extra": "SQL practice"
+  },
+  "2027-03-28": {
+   "sun-study": "Redo list",
+   "sun-extra": "Weekly review and prep"
+  },
+  "2027-04-02": {
+   "deep": "Design problems: session A (learn the concept, code from scratch, keep notes and working code), then session B (5 problems, problem log)",
+   "study": "Design problems: pool and redo",
+   "extra": "Design problems: session C (2 timed problems, 30 min each, then a cheat sheet)"
+  },
+  "2027-04-03": {
+   "deep": "SQL practice",
+   "study": "SQL practice",
+   "extra": "SQL practice"
+  },
+  "2027-04-04": {
+   "sun-study": "Redo list",
+   "sun-extra": "Weekly review and prep"
+  },
+  "2027-04-09": {
+   "deep": "Advanced DP: session A (learn the concept, code from scratch, keep notes and working code), then session B (5 problems, problem log)",
+   "study": "Advanced DP: pool and redo",
+   "extra": "Advanced DP: session C (2 timed problems, 30 min each, then a cheat sheet)"
+  },
+  "2027-04-10": {
+   "deep": "SQL practice",
+   "study": "SQL practice",
+   "extra": "SQL practice"
+  },
+  "2027-04-11": {
+   "sun-study": "Redo list",
+   "sun-extra": "Weekly review and prep"
+  },
+  "2027-04-16": {
+   "deep": "Segment and Fenwick trees: session A (learn the concept, code from scratch, keep notes and working code), then session B (5 problems, problem log)",
+   "study": "Segment and Fenwick trees: pool and redo",
+   "extra": "Segment and Fenwick trees: session C (2 timed problems, 30 min each, then a cheat sheet)"
+  },
+  "2027-04-17": {
+   "deep": "SQL practice",
+   "study": "SQL practice",
+   "extra": "SQL practice"
+  },
+  "2027-04-18": {
+   "sun-study": "Redo list",
+   "sun-extra": "Weekly review and prep"
+  },
+  "2027-04-23": {
+   "deep": "Advanced graphs: session A (learn the concept, code from scratch, keep notes and working code), then session B (5 problems, problem log)",
+   "study": "Advanced graphs: pool and redo",
+   "extra": "Advanced graphs: session C (2 timed problems, 30 min each, then a cheat sheet)"
+  },
+  "2027-04-24": {
+   "deep": "SQL practice",
+   "study": "SQL practice",
+   "extra": "SQL practice"
+  },
+  "2027-04-25": {
+   "sun-study": "Redo list",
+   "sun-extra": "Weekly review and prep"
+  },
+  "2027-04-30": {
+   "deep": "Math and number theory: session A (learn the concept, code from scratch, keep notes and working code), then session B (5 problems, problem log)",
+   "study": "Math and number theory: pool and redo",
+   "extra": "Math and number theory: session C (2 timed problems, 30 min each, then a cheat sheet)"
+  },
+  "2027-05-01": {
+   "deep": "SQL practice",
+   "study": "SQL practice",
+   "extra": "SQL practice"
+  },
+  "2027-05-02": {
+   "sun-study": "Redo list",
+   "sun-extra": "Weekly review and prep"
+  },
+  "2027-05-07": {
+   "deep": "Amortised analysis: session A (learn the concept, code from scratch, keep notes and working code), then session B (5 problems, problem log)",
+   "study": "Amortised analysis: pool and redo",
+   "extra": "Amortised analysis: session C (2 timed problems, 30 min each, then a cheat sheet)"
+  },
+  "2027-05-08": {
+   "deep": "SQL practice",
+   "study": "SQL practice",
+   "extra": "SQL practice"
+  },
+  "2027-05-09": {
+   "sun-study": "Redo list",
+   "sun-extra": "Weekly review and prep"
+  },
+  "2027-05-16": {
+   "sun-study": "Redo list",
+   "sun-extra": "Weekly review and prep"
+  },
+  "2027-05-23": {
+   "sun-study": "Redo list",
+   "sun-extra": "Weekly review and prep"
+  },
+  "2027-05-30": {
+   "sun-study": "Redo list",
+   "sun-extra": "Weekly review and prep"
+  },
+  "2027-06-06": {
+   "sun-study": "Redo list",
+   "sun-extra": "Weekly review and prep"
+  },
+  "2027-06-13": {
+   "sun-study": "Redo list",
+   "sun-extra": "Weekly review and prep"
+  },
+  "2027-06-20": {
+   "sun-study": "Redo list",
+   "sun-extra": "Weekly review and prep"
+  },
+  "2027-06-27": {
+   "sun-study": "Redo list",
+   "sun-extra": "Weekly review and prep"
+  },
+  "2027-07-04": {
+   "sun-study": "Redo list",
+   "sun-extra": "Weekly review and prep"
+  },
+  "2027-07-11": {
+   "sun-study": "Redo list",
+   "sun-extra": "Weekly review and prep"
+  },
+  "2027-07-18": {
+   "sun-study": "Redo list",
+   "sun-extra": "Weekly review and prep"
+  },
+  "2027-07-25": {
+   "sun-study": "Redo list",
+   "sun-extra": "Weekly review and prep"
+  },
+  "2027-08-01": {
+   "sun-study": "Redo list",
+   "sun-extra": "Weekly review and prep"
+  },
+  "2027-08-08": {
+   "sun-study": "Redo list",
+   "sun-extra": "Weekly review and prep"
+  },
+  "2027-08-15": {
+   "sun-study": "Redo list",
+   "sun-extra": "Weekly review and prep"
+  },
+  "2027-08-22": {
+   "sun-study": "Redo list",
+   "sun-extra": "Weekly review and prep"
+  },
+  "2027-08-29": {
+   "sun-study": "Redo list",
+   "sun-extra": "Weekly review and prep"
+  },
+  "2027-09-05": {
+   "sun-study": "Redo list",
+   "sun-extra": "Weekly review and prep"
+  },
+  "2027-09-12": {
+   "sun-study": "Redo list",
+   "sun-extra": "Weekly review and prep"
+  },
+  "2027-09-19": {
+   "sun-study": "Redo list",
+   "sun-extra": "Weekly review and prep"
+  },
+  "2027-09-26": {
+   "sun-study": "Redo list",
+   "sun-extra": "Weekly review and prep"
+  },
+  "2027-10-03": {
+   "sun-study": "Redo list",
+   "sun-extra": "Weekly review and prep"
+  },
+  "2027-10-10": {
+   "sun-study": "Redo list",
+   "sun-extra": "Weekly review and prep"
+  },
+  "2027-10-17": {
+   "sun-study": "Redo list",
+   "sun-extra": "Weekly review and prep"
+  },
+  "2027-10-24": {
+   "sun-study": "Redo list",
+   "sun-extra": "Weekly review and prep"
+  },
+  "2027-10-31": {
+   "sun-study": "Redo list",
+   "sun-extra": "Weekly review and prep"
+  },
+  "2027-11-07": {
+   "sun-study": "Redo list",
+   "sun-extra": "Weekly review and prep"
+  },
+  "2027-11-14": {
+   "sun-study": "Redo list",
+   "sun-extra": "Weekly review and prep"
+  },
+  "2027-11-21": {
+   "sun-study": "Redo list",
+   "sun-extra": "Weekly review and prep"
+  },
+  "2027-11-28": {
+   "sun-study": "Redo list",
+   "sun-extra": "Weekly review and prep"
+  },
+  "2027-12-05": {
+   "sun-study": "Redo list",
+   "sun-extra": "Weekly review and prep"
+  },
+  "2027-12-12": {
+   "sun-study": "Redo list",
+   "sun-extra": "Weekly review and prep"
+  },
+  "2027-12-19": {
+   "sun-study": "Redo list",
+   "sun-extra": "Weekly review and prep"
+  },
+  "2027-12-26": {
+   "sun-study": "Redo list",
+   "sun-extra": "Weekly review and prep"
+  }
+ }
+}

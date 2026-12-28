@@ -1,5 +1,5 @@
-const CACHE = 'scheduler-v3'; // bump when any file changes
-const FILES = ['./', 'app.js', 'plan.js', 'schedule.js', 'style.css', 'times.json', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png'];
+const CACHE = 'scheduler-v4'; // bump when any file changes
+const FILES = ['./', 'app.js', 'plan.js', 'schedule.js', 'style.css', 'times.json', 'starter.json', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png'];
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys()
   .then(ks => Promise.all(ks.filter(k => k.startsWith('scheduler-') && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())));
