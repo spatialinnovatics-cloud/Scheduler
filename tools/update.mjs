@@ -33,6 +33,17 @@ export function parseJamaah(html) {
 export const validJamaah = (j, b) => !!j && !!b && j[0] >= b.fajr && j[0] < b.sunrise && j[1] >= b.zuhr && j[1] < b.asr + 90
   && j[2] >= b.asr && j[2] < b.maghrib && j[3] >= b.maghrib && j[3] <= b.maghrib + 30 && j[4] >= b.isha && j[4] < 1435;
 
+// The site keeps no year in its requests and can answer with last year's times, so its own date stamp must match.
+// Returns minutes for the five jamaah, null when nothing is published, and throws when the answer cannot be trusted.
+export function readDay(reply, day, begins) {
+  const [y, m, d] = day.split('-').map(Number);
+  if (reply.selectedDate !== `${m}/${d}/${y}`) throw new Error(`answer is for ${reply.selectedDate}`);
+  if (!reply.wappingnooranimasjid) return null;
+  const j = parseJamaah(reply.wappingnooranimasjid);
+  if (!validJamaah(j, begins)) throw new Error(`times failed checks ${j?.map(hhmm)}`);
+  return j;
+}
+
 const get = async (url, init) => {
   const r = await fetch(url, { ...init, signal: AbortSignal.timeout(30000) });
   if (!r.ok) throw new Error(`${new URL(url).host} answered ${r.status}`);
@@ -49,21 +60,21 @@ async function main(ahead) {
   fs.writeFileSync(new URL('times.json', root), '{\n' + Object.keys(times).sort().map(d => `"${d}":${JSON.stringify(times[d])}`).join(',\n') + '\n}\n');
 
   const old = read('jamaah.json')?.days || {}, days = {};
-  let fresh = 0;
+  let fresh = 0, asked = 0, empty = 0;
   for (let i = 0; i <= ahead; i++) {
     const d = plus(today, i);
+    if (d.slice(0, 4) !== today.slice(0, 4) || empty >= 5) break; // next year, or nothing published further ahead
     if (i > 7 && old[d]) { days[d] = old[d]; continue; } // the coming week is rechecked daily
-    if (fresh || problems.length) await new Promise(r => setTimeout(r, 10000)); // the site's requested crawl delay
+    if (asked++) await new Promise(r => setTimeout(r, 10000)); // the site's requested crawl delay
     try {
       const body = new URLSearchParams({ selectedMonth: MONTHS[+d.slice(5, 7) - 1], selectedDay: String(+d.slice(8)) });
-      const j = parseJamaah(JSON.parse(await get(THM, { method: 'POST', body })).wappingnooranimasjid || '');
-      if (!validJamaah(j, elm[d])) throw new Error(`times failed checks ${j?.map(hhmm)}`);
-      days[d] = j.map(hhmm); fresh++;
+      const j = readDay(JSON.parse(await get(THM, { method: 'POST', body })), d, elm[d]);
+      if (j) { days[d] = j.map(hhmm); fresh++; empty = 0; } else empty++;
     } catch (e) { problems.push(`${d}: ${e.message}`); if (problems.length > 3 && !fresh) break; }
   }
   if (problems.length) console.log(`Skipped:\n${problems.join('\n')}`);
-  if (!fresh) throw new Error('No jamaah times could be checked');
+  if (problems.length && problems.length === asked) throw new Error('No jamaah times could be checked');
   fs.writeFileSync(new URL('jamaah.json', root), JSON.stringify({ checked: new Date().toISOString(), days }, null, 1) + '\n');
-  console.log(`${rows.length} East London Mosque days, ${Object.keys(days).length} jamaah days (${fresh} fresh)`);
+  console.log(`${rows.length} East London Mosque days, ${Object.keys(days).length} jamaah days (${fresh} fresh, ${empty} not published)`);
 }
 if (process.argv[1] === fileURLToPath(import.meta.url)) await main(Number(process.argv[2] || 31));

@@ -57,7 +57,7 @@ function renderDay() {
     return li;
   }));
   $('weekStudy').textContent = w.planned ? `Study this week: ${dur(w.study)} of ${dur(w.planned)} planned.${w.study < w.planned ? ' The rest does not fit without cutting sleep or other events.' : ''}` : '';
-  if (d.night && !times[day][2] && day >= londonDate(new Date())) ($('dayNote').textContent = [plan.dayNotes[day], "Jama'ah times for this date are not published here yet. They appear about a month ahead."].filter(Boolean).join(' '));
+  if (d.night && !times[day][2] && day >= londonDate(new Date())) ($('dayNote').textContent = [plan.dayNotes[day], "Jama'ah times for this date are not published yet. The app checks for them every day."].filter(Boolean).join(' '));
   if (!d.night) $('dayNote').textContent = 'No prayer times are stored for this date.';
 }
 

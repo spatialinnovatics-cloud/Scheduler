@@ -1,5 +1,5 @@
 import test from 'node:test'; import assert from 'node:assert/strict'; import fs from 'node:fs';
-import { parseElm, parseJamaah, validElm, validJamaah } from '../tools/update.mjs';
+import { parseElm, parseJamaah, readDay, validElm, validJamaah } from '../tools/update.mjs';
 import { DEFAULTS, londonTime, nightEnding } from '../plan.js';
 const row = (id, t) => `<tr id="${id}"><td class="prayer-start" data-time="1"><span>04.20</span></td>\n<td class="prayer-jamaah" data-time="2"><span>${t}</span></td></tr>`;
 const page = (...t) => ['fajr', 'zuhr', 'asr', 'maghrib', 'isha'].map((id, i) => row(id, t[i])).join('');
@@ -16,3 +16,8 @@ test('sleep starts after jamaah and still totals 7 hours', () => {
   assert.equal(londonTime(n.bed), '23:20'); assert.equal(londonTime(n.rest.start), '03:50'); assert.equal(n.total, 420);
 });
 test('stored jamaah data is well formed', () => { for (const [d, j] of Object.entries(JSON.parse(fs.readFileSync(new URL('../jamaah.json', import.meta.url))).days)) { assert.match(d, /^202\d-\d\d-\d\d$/); assert.equal(j.length, 5); assert.ok(j.every(x => /^\d\d:\d\d$/.test(x))); } });
+test('refuses another year, and tells unpublished from wrong', () => {
+  const good = page('07:15', '01:00', '02:45', '04:06', '07:45'), r = (selectedDate, wappingnooranimasjid) => readDay({ selectedDate, wappingnooranimasjid }, '2026-12-28', elm);
+  assert.equal(r('12/28/2026', good).length, 5); assert.equal(r('12/28/2026', null), null);
+  assert.throws(() => r('12/28/2025', good), /answer is for/); assert.throws(() => r('12/28/2026', '<table></table>'), /failed checks/);
+});
