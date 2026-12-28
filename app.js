@@ -1,7 +1,9 @@
-import { DEFAULTS, MIN, MIN_TARGET, londonTime, upcoming, toICS } from './plan.js';
+import { DEFAULTS, MIN, MIN_TARGET, addDays, londonDate, londonTime, upcoming, toICS } from './plan.js';
+import { planWeek, checkEvent, emptyPlan, mondayOf, readPlan, weekday } from './schedule.js';
 const $ = id => document.getElementById(id);
-const KEY = 'scheduler-settings';
-let s = { ...DEFAULTS }, times = {}, alarm = null;
+const KEY = 'scheduler-settings', PLAN_KEY = 'scheduler-plan';
+let s = { ...DEFAULTS }, times = {}, alarm = null, plan = emptyPlan(), day = londonDate(new Date());
+try { plan = readPlan(localStorage.getItem(PLAN_KEY)); } catch { /* no plan yet */ }
 try {
   const saved = JSON.parse(localStorage.getItem(KEY)) || {};
   for (const k in DEFAULTS) if (Number.isFinite(saved[k])) s[k] = saved[k];
@@ -16,6 +18,89 @@ const nextWake = () => {
   return n.wake > now ? { at: n.wake, label: 'Time to wake for Fajr' } : { at: n.up, label: 'Time to get up' };
 };
 const dayName = d => d.toLocaleDateString('en-GB', { timeZone: 'Europe/London', weekday: 'short', day: 'numeric', month: 'short' });
+
+const put = (key, value) => { try { localStorage.setItem(key, JSON.stringify(value)); return true; } catch { return false; } };
+const el = (tag, cls, text) => Object.assign(document.createElement(tag), { className: cls, textContent: text ?? '' });
+const download = (text, type, name) => {
+  const url = URL.createObjectURL(new Blob([text], { type }));
+  Object.assign(document.createElement('a'), { href: url, download: name }).click();
+  setTimeout(() => URL.revokeObjectURL(url), MIN);
+};
+
+function savePlan(message) {
+  $('eventStatus').textContent = put(PLAN_KEY, plan) ? message : 'This browser could not save your change. It will be lost when you close the app.';
+  renderDay();
+}
+
+function renderDay() {
+  $('dayTitle').textContent = `${day === londonDate(new Date()) ? 'Today, ' : ''}${dayName(new Date(day + 'T12:00Z'))}`;
+  const week = plan.start && day >= plan.start ? `Week ${Math.floor((Date.parse(mondayOf(day)) - Date.parse(mondayOf(plan.start))) / (7 * 1440 * MIN)) + 1}` : '';
+  $('phase').textContent = [week, plan.phases.findLast(p => p.from <= day)?.name].filter(Boolean).join(', ');
+  $('dayNote').textContent = plan.dayNotes[day] || '';
+  const w = planWeek(mondayOf(day), times, s, plan), d = w.days.find(x => x.day === day), next = w.days.find(x => x.day === addDays(day, 1))?.night
+    || planWeek(addDays(mondayOf(day), 7), times, s, plan).days[0].night;
+  const items = [...d.blocks], mark = (at, title, cls = 'mark') => items.push({ start: at, title, cls });
+  if (d.night) {
+    const n = d.night;
+    if (londonDate(n.bed) === day) items.push({ start: n.bed, end: n.wake, title: 'Sleep', cls: 'sleep' });
+    mark(n.wake, 'Wake up'); mark(n.fajr, 'Fajr begins');
+    if (n.rest) { items.push({ start: n.rest.start, end: n.up, title: 'Second sleep', cls: 'sleep' }); mark(n.up, 'Get up'); }
+  }
+  if (next) { mark(next.isha, 'Isha begins'); if (londonDate(next.bed) === day) items.push({ start: next.bed, end: next.wake, title: 'Sleep', cls: 'sleep' }); }
+  $('blocks').replaceChildren(...items.sort((a, b) => a.start - b.start || !!a.end - !!b.end).map(b => {
+    const li = el('li', b.cls || b.kind), body = el('div', 'body');
+    li.append(el('time', '', b.dropped ? 'No room' : londonTime(b.start) + (b.end ? ` to ${londonTime(b.end)}` : '')), body);
+    body.append(el('b', '', b.title));
+    for (const t of [b.location, b.note, b.was && `Changed from ${b.was} to fit`, b.catchUp && 'Moved here from later in the week']) if (t) body.append(el('small', '', t));
+    if (b.id) { const x = el('button', 'alt del', 'Delete'); x.setAttribute('aria-label', `Delete ${b.title}`); x.onclick = () => askRemove(b.id); li.append(x); }
+    return li;
+  }));
+  $('weekStudy').textContent = w.planned ? `Study this week: ${dur(w.study)} of ${dur(w.planned)} planned.${w.study < w.planned ? ' The rest does not fit without cutting sleep or other events.' : ''}` : '';
+  if (!d.night) $('dayNote').textContent = 'No prayer times are stored for this date.';
+}
+
+let removing = null;
+function askRemove(id) {
+  removing = plan.events.find(e => e.id === id);
+  $('removeTitle').textContent = `Delete ${removing.title}?`;
+  $('removeAll').hidden = !!removing.date;
+  $('removeOne').textContent = removing.date ? 'Delete' : 'Delete just this day';
+  $('remover').showModal();
+}
+$('removeCancel').onclick = () => $('remover').close();
+$('removeAll').onclick = () => { plan.events = plan.events.filter(e => e !== removing); $('remover').close(); savePlan(`${removing.title} deleted from every week.`); };
+$('removeOne').onclick = () => {
+  if (removing.date) plan.events = plan.events.filter(e => e !== removing);
+  else removing.except = [...(removing.except || []), day];
+  $('remover').close(); savePlan(`${removing.title} deleted for ${dayName(new Date(day + 'T12:00Z'))}.`);
+};
+const go = n => { day = addDays(day, n); $('eDate').value = day; renderDay(); };
+$('prev').onclick = () => go(-1); $('next').onclick = () => go(1);
+$('eDate').value = day;
+$('form').onsubmit = ev => {
+  ev.preventDefault();
+  const date = $('eDate').value, e = { id: `e${Date.now()}`, title: $('eTitle').value.trim(), kind: $('eKind').value, start: $('eStart').value, end: $('eEnd').value };
+  if ($('ePlace').value.trim()) e.location = $('ePlace').value.trim();
+  Object.assign(e, $('eRepeat').value ? { days: [weekday(date)], from: date } : { date });
+  const r = checkEvent(e, londonDate(new Date()), times, s, plan);
+  if (!r.ok) { $('eventStatus').textContent = `Not added. ${r.reason}`; return; }
+  plan.events.push(e); day = date; $('form').reset(); $('eDate').value = day; $('adder').open = false; savePlan(r.notice);
+};
+$('save').onclick = () => download(JSON.stringify({ ...plan, settings: s }), 'application/json', 'my-schedule.json');
+$('load').onchange = async ev => {
+  const file = ev.target.files[0]; if (!file) return;
+  try {
+    const { settings, ...p } = readPlan(await file.text());
+    if (plan.events.length && !confirm('Replace the events you have now with this plan?')) return;
+    plan = p;
+    for (const k in DEFAULTS) if (Number.isFinite(settings?.[k])) { s[k] = settings[k]; $(k).value = s[k]; }
+    s.target = Math.max(MIN_TARGET, s.target);
+    $('planStatus').textContent = put(PLAN_KEY, plan) && put(KEY, s) ? `Plan loaded with ${plan.events.length} events.` : 'Plan loaded, but this browser could not save it.';
+    if (alarm && !alarm.ringing) Object.assign(alarm, nextWake());
+    render(); renderDay(); showAlarm();
+  } catch { $('planStatus').textContent = 'That file is not a Scheduler plan. Nothing was changed.'; }
+  finally { ev.target.value = ''; }
+};
 
 function render() {
   const nights = upcoming(new Date(), times, s, 14), n = nights[0];
@@ -36,16 +121,17 @@ for (const k in DEFAULTS) {
   $(k).value = s[k];
   $(k).addEventListener('change', e => {
     s[k] = Number(e.target.value);
-    try { localStorage.setItem(KEY, JSON.stringify(s)); } catch { /* not saved */ }
+    put(KEY, s);
     if (alarm && !alarm.ringing) Object.assign(alarm, nextWake());
-    render(); showAlarm();
+    render(); renderDay(); showAlarm();
   });
 }
 
 $('export').onclick = () => {
-  const url = URL.createObjectURL(new Blob([toICS(upcoming(new Date(), times, s, 30))], { type: 'text/calendar' }));
-  Object.assign(document.createElement('a'), { href: url, download: 'sleep-wake.ics' }).click();
-  setTimeout(() => URL.revokeObjectURL(url), MIN);
+  const now = new Date(), end = +now + 30 * 1440 * MIN, blocks = [];
+  for (let m = mondayOf(londonDate(now)); Date.parse(m) < end; m = addDays(m, 7))
+    blocks.push(...planWeek(m, times, s, plan).days.flatMap(d => d.blocks).filter(b => !b.dropped && b.end > now && +b.start < end));
+  download(toICS(upcoming(now, times, s, 30), now, blocks), 'text/calendar', 'schedule.ics');
 };
 
 // Bedside alarm: works only while this page stays open and the screen stays on.
@@ -84,7 +170,7 @@ $('bedside').onclick = () => {
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { render(); keepAwake(); } });
 
 try {
-  const r = await fetch('times.json'); if (!r.ok) throw 0; times = await r.json(); render();
+  const r = await fetch('times.json'); if (!r.ok) throw 0; times = await r.json(); render(); renderDay();
 } catch { $('note').textContent = 'Could not load the timetable. Reload to try again.'; }
 setInterval(render, MIN);
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');

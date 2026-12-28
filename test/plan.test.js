@@ -22,3 +22,7 @@ test('short night adds second sleep to calendar and stays current until its end'
   const n = upcoming(new Date('2027-06-21T03:00:00Z'), T, DEFAULTS, 1); assert.equal(n[0].day, '2027-06-21');
   assert.equal(toICS(n).match(/BEGIN:VALARM/g).length, 4);
 });
+test('calendar text is escaped and folded', () => {
+  const c = toICS([], new Date(0), [{ start: new Date(0), end: new Date(1), title: 'a, b; c', note: 'x'.repeat(100) }]);
+  assert.ok(c.includes('SUMMARY:a\\, b\\; c')); assert.ok(c.split('\r\n').every(l => l.length <= 75));
+});
