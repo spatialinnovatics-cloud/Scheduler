@@ -63,25 +63,28 @@ export function upcoming(now, times, s, count) {
   return out;
 }
 
+export const JAMAAH_MINUTES = 15, WAKE_MINUTES = 5;
 const JAMAAH_ALERT = 15;
 const esc = t => String(t).replace(/([\\;,])/g, '\\$1').replace(/\r?\n/g, '\\n');
+
+export const plus = (at, minutes) => new Date(+at + minutes * MIN);
 
 export function toICS(nights, now = new Date(), blocks = [], jamaah = []) {
   const z = d => d.toISOString().replace(/[-:]|\.\d{3}/g, '');
   const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Scheduler//Fajr Isha//EN', 'X-WR-CALNAME:Sleep and wake'];
-  const event = (kind, n, at, title, note) => lines.push('BEGIN:VEVENT', `UID:${kind}-${n.day}@scheduler`,
-    `DTSTAMP:${z(now)}`, `SEQUENCE:${Math.floor(now / 1000) - 1767225600}`, `DTSTART:${z(at)}`, `DTEND:${z(new Date(+at + 5 * MIN))}`,
+  const event = (kind, n, at, end, title, note, alert = 0) => lines.push('BEGIN:VEVENT', `UID:${kind}-${n.day}@scheduler`,
+    `DTSTAMP:${z(now)}`, `SEQUENCE:${Math.floor(now / 1000) - 1767225600}`, `DTSTART:${z(at)}`, `DTEND:${z(end)}`,
     `SUMMARY:${title}`, `DESCRIPTION:${note}`, 'TRANSP:TRANSPARENT',
-    'BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${title}`, 'TRIGGER:PT0M', 'END:VALARM', 'END:VEVENT');
+    'BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${title}`, `TRIGGER:-PT${alert}M`, 'END:VALARM', 'END:VEVENT');
   for (const n of nights) {
-    event('sleep', n, n.bed, 'Go to sleep', `Isha began ${londonTime(n.isha)}`);
-    event('wake', n, n.wake, 'Wake for Fajr', `Fajr begins ${londonTime(n.fajr)}`);
+    event('sleep', n, n.bed, n.wake, 'Sleep', `Isha began ${londonTime(n.isha)}`);
+    event('wake', n, n.wake, plus(n.wake, WAKE_MINUTES), 'Wake up', `Fajr begins ${londonTime(n.fajr)}`);
     if (n.rest) {
-      event('rest', n, n.rest.start, 'Go back to sleep', 'Second sleep to reach your target');
-      event('up', n, n.up, 'Get up', 'Sleep target reached');
+      event('rest', n, n.rest.start, n.up, 'Second sleep', 'Second sleep to reach your target');
+      event('up', n, n.up, plus(n.up, WAKE_MINUTES), 'Get up', 'Sleep target reached');
     }
   }
-  for (const { day, prayer, at, title } of jamaah) event(`jamaah-${prayer}`, { day }, new Date(+at - JAMAAH_ALERT * MIN), prayer === 'Zuhr' && title.startsWith('Jumu') ? title : `${title} at ${londonTime(at)}`, 'Wapping Noorani Masjid');
+  for (const { day, prayer, at, title } of jamaah) event(`jamaah-${prayer}`, { day }, at, plus(at, JAMAAH_MINUTES), title, 'Wapping Noorani Masjid', JAMAAH_ALERT);
   blocks.forEach((b, i) => lines.push('BEGIN:VEVENT', `UID:block-${i}-${z(b.start)}@scheduler`, `DTSTAMP:${z(now)}`, `DTSTART:${z(b.start)}`, `DTEND:${z(b.end)}`,
     `SUMMARY:${esc(b.title)}`, ...(b.location ? [`LOCATION:${esc(b.location)}`] : []), ...(b.note ? [`DESCRIPTION:${esc(b.note)}`] : []), 'END:VEVENT'));
   return [...lines, 'END:VCALENDAR', ''].map(l => l.replace(/(.{70})(?=.)/gu, '$1\r\n ')).join('\r\n');

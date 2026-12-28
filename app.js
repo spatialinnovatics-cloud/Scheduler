@@ -1,4 +1,4 @@
-import { DEFAULTS, MIN, MIN_TARGET, addDays, jamaahList, londonDate, londonTime, upcoming, toICS } from './plan.js';
+import { DEFAULTS, JAMAAH_MINUTES, MIN, MIN_TARGET, WAKE_MINUTES, plus, addDays, jamaahList, londonDate, londonTime, upcoming, toICS } from './plan.js';
 import { planWeek, checkEvent, emptyPlan, mondayOf, readPlan, weekday } from './schedule.js';
 const $ = id => document.getElementById(id);
 const KEY = 'scheduler-settings', PLAN_KEY = 'scheduler-plan';
@@ -39,21 +39,24 @@ function renderDay() {
   $('dayNote').textContent = plan.dayNotes[day] || '';
   const w = planWeek(mondayOf(day), times, s, plan), d = w.days.find(x => x.day === day), next = w.days.find(x => x.day === addDays(day, 1))?.night
     || planWeek(addDays(mondayOf(day), 7), times, s, plan).days[0].night;
-  const items = [...d.blocks], mark = (at, title, cls = 'mark') => items.push({ start: at, title, cls });
+  const items = [...d.blocks], mark = (at, title, cls = 'mark', minutes = 0) => items.push({ start: at, end: minutes ? plus(at, minutes) : null, title, cls });
   if (d.night) {
     const n = d.night;
     if (londonDate(n.bed) === day) items.push({ start: n.bed, end: n.wake, title: 'Sleep', cls: 'sleep' });
-    mark(n.wake, 'Wake up'); mark(n.fajr, 'Fajr begins');
-    jamaahList(day, times).forEach(j => mark(j.at, j.title, 'mark jamaah'));
-    if (n.rest) { items.push({ start: n.rest.start, end: n.up, title: 'Second sleep', cls: 'sleep' }); mark(n.up, 'Get up'); }
+    mark(n.wake, 'Wake up', 'mark', WAKE_MINUTES); mark(n.fajr, 'Fajr begins');
+    jamaahList(day, times).forEach(j => mark(j.at, j.title, 'mark jamaah', JAMAAH_MINUTES));
+    if (n.rest) { items.push({ start: n.rest.start, end: n.up, title: 'Second sleep', cls: 'sleep' }); mark(n.up, 'Get up', 'mark', WAKE_MINUTES); }
   }
   if (next) { mark(next.isha, 'Isha begins'); if (londonDate(next.bed) === day) items.push({ start: next.bed, end: next.wake, title: 'Sleep', cls: 'sleep' }); }
-  $('blocks').replaceChildren(...items.sort((a, b) => a.start - b.start || !!a.end - !!b.end).map(b => {
+  $('blocks').replaceChildren(...items.sort((a, b) => a.start - b.start || !a.cls - !b.cls).map(b => {
     const li = el('li', b.cls || b.kind), body = el('div', 'body');
-    li.append(el('time', '', b.dropped ? 'No room' : londonTime(b.start) + (b.end ? ` to ${londonTime(b.end)}` : '')), body);
+    const when = el('div', 'when'), late = b.end && londonDate(b.end) !== londonDate(b.start);
+    when.append(el('span', '', dayName(b.start)), el('time', '', b.dropped ? 'No room' : londonTime(b.start) + (b.end ? ` to ${londonTime(b.end)}` : '')));
+    if (late) when.append(el('span', '', `ends ${dayName(b.end)}`));
+    li.append(when, body);
     body.append(el('b', '', b.title));
-    for (const t of [b.location, b.note, b.was && `Changed from ${b.was} to fit`, b.catchUp && 'Moved here from later in the week']) if (t) body.append(el('small', '', t));
-    if (b.id) { const x = el('button', 'alt del', 'Delete'); x.setAttribute('aria-label', `Delete ${b.title}`); x.onclick = () => askRemove(b.id); li.append(x); }
+    for (const t of [b.event, b.location, b.note, b.was && `Changed from ${b.was} to fit`, b.catchUp && 'Moved here from later in the week']) if (t) body.append(el('small', '', t));
+    if (b.id) { const x = el('button', 'alt del', 'Delete'); x.setAttribute('aria-label', `Delete ${b.event || b.title}`); x.onclick = () => askRemove(b.id); li.append(x); }
     return li;
   }));
   $('weekStudy').textContent = w.planned ? `Study this week: ${dur(w.study)} of ${dur(w.planned)} planned.${w.study < w.planned ? ' The rest does not fit without cutting sleep or other events.' : ''}` : '';
@@ -200,7 +203,13 @@ async function refresh() {
 }
 try {
   await loadTimes('');
-  if (!hasPlan) try { usePlan(readPlan(await (await fetch('starter.json')).text())); } catch { /* start with no events */ }
+  try {
+    const starter = readPlan(await (await fetch('starter.json')).text());
+    if (!hasPlan) usePlan(starter);
+    else if (plan.start === starter.start && (plan.notesRevision || 1) < starter.notesRevision) { // newer task times; your events stay as they are
+      Object.assign(plan, { notes: starter.notes, notesRevision: starter.notesRevision }); put(PLAN_KEY, plan);
+    }
+  } catch { /* carry on with what is saved */ }
   render(); renderDay();
 } catch { $('note').textContent = 'Could not load the timetable. Reload to try again.'; }
 refresh();

@@ -36,7 +36,11 @@ export function planWeek(monday, times, s, plan) {
       const pieces = cut([a, b], taken).filter(([x, y]) => y - x >= Math.min(MIN_PIECE, b - a));
       const left = pieces.reduce((t, [x, y]) => t + y - x, 0), was = left < b - a ? `${e.start} to ${e.end}` : null;
       if (e.kind === 'study') { planned += b - a; kept += left; }
-      pieces.forEach(([x, y]) => add(e, x, y, { was }));
+      const tasks = plan.notes?.[day]?.[e.id];
+      if (Array.isArray(tasks) && tasks.length) {
+        taken.push(...pieces);
+        for (const { task, start, end } of layTasks(pieces, tasks)) blocks.push({ id: e.id, event: e.title, title: task.title, note: task.note, kind: e.kind, location: e.location, start: new Date(start), end: new Date(end) });
+      } else pieces.forEach(([x, y]) => add(e, x, y, { was }));
       if (!pieces.length) blocks.push({ id: e.id, title: e.title, kind: e.kind, start: new Date(a), end: new Date(a), was, dropped: true });
     }
     days.push({ day, night, blocks, taken });
@@ -53,6 +57,24 @@ export function planWeek(monday, times, s, plan) {
   }
   for (const d of days) d.blocks.sort((p, q) => p.start - q.start);
   return { days, planned: planned / MIN, study: (planned - lost) / MIN };
+}
+
+const MIN_TASK = 10 * MIN, STEP = 5 * MIN;
+// Lays an event's tasks end to end across the time it was given, so each has its own start and end.
+export function layTasks(pieces, tasks) {
+  const free = pieces.reduce((t, [a, b]) => t + b - a, 0), fixed = tasks.reduce((t, k) => t + (k.min || 0) * MIN, 0), flexible = tasks.filter(k => !k.min).length;
+  const share = flexible ? Math.max(0, Math.floor((free - fixed) / flexible / STEP) * STEP) : 0, out = [];
+  const queue = pieces.map(p => [...p]);
+  tasks.forEach((task, i) => {
+    let need = i === tasks.length - 1 ? Infinity : task.min ? task.min * MIN : share;
+    while (need >= MIN_TASK && queue.length) {
+      const [a, b] = queue[0], end = b - a - need < MIN_TASK ? b : a + need;
+      out.push({ task, start: a, end });
+      need -= end - a;
+      if (end === b) queue.shift(); else queue[0][0] = end;
+    }
+  });
+  return out;
 }
 
 const hhmm = /^([01]\d|2[0-3]):[0-5]\d$/, iso = /^\d{4}-\d\d-\d\d$/;

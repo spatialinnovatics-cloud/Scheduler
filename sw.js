@@ -1,4 +1,4 @@
-const CACHE = 'scheduler-v7'; // bump when any file changes
+const CACHE = 'scheduler-v8'; // bump when any file changes
 const LIVE = 'prayer-times-live';
 const FILES = ['./', 'app.js', 'plan.js', 'schedule.js', 'style.css', 'times.json', 'jamaah.json', 'expected.json', 'starter.json', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png'];
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting())));

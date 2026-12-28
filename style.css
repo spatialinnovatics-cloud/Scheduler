@@ -14,7 +14,7 @@ th,td{text-align:left;padding:8px 8px 8px 0;border-top:1px solid var(--line)}foo
 .nav{display:flex;align-items:center;justify-content:space-between;gap:8px}.nav button{width:44px;font-size:1.5rem;padding:0}.nav h2{margin:0}
 #phase:empty,#dayNote:empty,#weekStudy:empty,#eventStatus:empty,#planStatus:empty{display:none}#dayNote{color:var(--dawn);font-weight:600}#eventStatus,#planStatus,#weekStudy{color:var(--ink)}
 ol{list-style:none;margin:16px 0;padding:0}li{display:grid;grid-template-columns:7rem 1fr auto;gap:8px;align-items:start;padding:8px 0;border-top:1px solid var(--line)}
-li time{font-variant-numeric:tabular-nums;font-size:.875rem;line-height:1.7;color:var(--soft)}.body{display:grid;min-width:0;overflow-wrap:anywhere}li.mark b{font-weight:400;color:var(--dawn)}li.sleep{background:#1a2740}
+.when{display:grid;font-size:.875rem}li time{font-variant-numeric:tabular-nums;font-size:.875rem;color:var(--ink)}.body{display:grid;min-width:0;overflow-wrap:anywhere}li.mark b{font-weight:400;color:var(--dawn)}li.sleep{background:#1a2740}
 .del{width:auto;font-size:.875rem;font-weight:400;padding:4px 10px;border-color:var(--line)}summary{min-height:44px;line-height:44px;font-weight:600;cursor:pointer}
 input{font:inherit;min-height:44px;width:62%;border-radius:8px;border:1px solid var(--line);background:#1a2740;color:var(--ink);padding:8px 12px}form button{margin-top:12px}
 dialog{background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:12px;width:min(22rem,calc(100% - 32px))}dialog::backdrop{background:#000a}dialog button+button,.file+button{margin-top:12px}[hidden]{display:none}

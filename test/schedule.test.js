@@ -1,6 +1,6 @@
 import test from 'node:test'; import assert from 'node:assert/strict'; import fs from 'node:fs';
-import { DEFAULTS, addDays, londonTime, nightEnding } from '../plan.js';
-import { planWeek, checkEvent, emptyPlan, mondayOf, readPlan, sleepAround, cut } from '../schedule.js';
+import { DEFAULTS, addDays, londonDate, londonTime, nightEnding } from '../plan.js';
+import { planWeek, checkEvent, emptyPlan, mondayOf, readPlan, sleepAround, cut, layTasks } from '../schedule.js';
 const T = JSON.parse(fs.readFileSync(new URL('../times.json', import.meta.url)));
 const S = { ...DEFAULTS, wakeBy: 300, bedAt: 1320 };
 const plan = { ...emptyPlan(), start: '2026-12-28', events: [
@@ -35,3 +35,15 @@ test('single day can be removed from a weekly event', () => {
   assert.ok(!d[4].blocks.some(b => b.id === 'a')); assert.ok(d[5].blocks.some(b => b.id === 'a'));
 });
 test('bad plan files are refused', () => { assert.throws(() => readPlan('{}')); assert.throws(() => readPlan('{"version":1,"events":[{"id":"a"}]}')); assert.equal(readPlan(JSON.stringify(plan)).events.length, 5); assert.equal(mondayOf('2027-01-03'), '2026-12-28'); });
+test('tasks fill the event end to end, across gaps, with fixed lengths kept', () => {
+  const M = 60000, out = layTasks([[0, 60 * M], [90 * M, 240 * M]], [{ title: 'a', min: 30 }, { title: 'b' }, { title: 'c' }]).map(x => [x.task.title, x.start / M, x.end / M]);
+  assert.deepEqual(out, [['a', 0, 30], ['b', 30, 60], ['b', 90, 150], ['c', 150, 240]]);
+});
+test('built-in plan: every task all year is dated with a start before its end, without overlaps', () => {
+  const p = readPlan(fs.readFileSync(new URL('../starter.json', import.meta.url), 'utf8')); let n = 0;
+  for (let m = '2026-12-28'; m < '2027-12-27'; m = addDays(m, 7)) { const w = planWeek(m, T, p.settings, p); for (const d of w.days) {
+    const b = d.blocks.filter(x => !x.dropped); let prev = 0;
+    for (const x of b) { assert.ok(x.end - x.start >= 10 * 60000, d.day + x.title); assert.ok(+x.start >= prev, d.day + x.title); assert.equal(londonDate(x.start), d.day); prev = +x.end; n++; }
+  } const mins = w.days.flatMap(d => d.blocks).filter(x => x.kind === 'study').reduce((t, x) => t + (x.end - x.start) / 60000, 0); assert.equal(mins, w.study, m); }
+  assert.ok(n > 1000);
+});
