@@ -1,0 +1,52 @@
+// Pure scheduling logic. All times are London wall-clock times, converted to exact instants.
+export const MIN = 60000;
+const fmt = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/London', hourCycle: 'h23',
+  year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' });
+const parts = d => Object.fromEntries(fmt.formatToParts(d).map(p => [p.type, p.value]));
+export const londonDate = d => { const p = parts(d); return `${p.year}-${p.month}-${p.day}`; };
+export const londonTime = d => { const p = parts(d); return `${p.hour}:${p.minute}`; };
+export const addDays = (day, n) => new Date(Date.parse(day + 'T00:00Z') + n * 1440 * MIN).toISOString().slice(0, 10);
+
+export function londonInstant(day, time) {
+  const utc = new Date(`${day}T${time}:00Z`);
+  const summer = new Date(+utc - 60 * MIN); // London is UTC+0 or UTC+1
+  return londonDate(summer) === day && londonTime(summer) === time ? summer : utc;
+}
+
+export const DEFAULTS = { wakeOffset: 0, ishaBuffer: 45, target: 480 };
+
+// The night that ends on the morning of `day`: last night's Isha, this morning's Fajr.
+export function nightEnding(day, times, s = DEFAULTS) {
+  const before = times[addDays(day, -1)], after = times[day];
+  if (!before || !after) return null;
+  const isha = londonInstant(addDays(day, -1), before[1]);
+  const fajr = londonInstant(day, after[0]);
+  const wake = new Date(+fajr + s.wakeOffset * MIN);
+  const bed = new Date(Math.max(+isha + s.ishaBuffer * MIN, +wake - s.target * MIN));
+  const sleep = Math.round((wake - bed) / MIN);
+  return { day, isha, fajr, bed, wake, sleep, short: Math.max(0, s.target - sleep) };
+}
+
+export function upcoming(now, times, s, count) {
+  const out = [];
+  for (let day = londonDate(now); out.length < count; day = addDays(day, 1)) {
+    const n = nightEnding(day, times, s);
+    if (!n) break;
+    if (n.wake > now) out.push(n);
+  }
+  return out;
+}
+
+export function toICS(nights, now = new Date()) {
+  const z = d => d.toISOString().replace(/[-:]|\.\d{3}/g, '');
+  const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Scheduler//Fajr Isha//EN', 'X-WR-CALNAME:Sleep and wake'];
+  const event = (kind, n, at, title, note) => lines.push('BEGIN:VEVENT', `UID:${kind}-${n.day}@scheduler`,
+    `DTSTAMP:${z(now)}`, `SEQUENCE:${Math.floor(now / 1000) - 1767225600}`, `DTSTART:${z(at)}`, `DTEND:${z(new Date(+at + 5 * MIN))}`,
+    `SUMMARY:${title}`, `DESCRIPTION:${note}`, 'TRANSP:TRANSPARENT',
+    'BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${title}`, 'TRIGGER:PT0M', 'END:VALARM', 'END:VEVENT');
+  for (const n of nights) {
+    event('sleep', n, n.bed, 'Go to sleep', `Isha began ${londonTime(n.isha)}`);
+    event('wake', n, n.wake, 'Wake for Fajr', `Fajr begins ${londonTime(n.fajr)}`);
+  }
+  return [...lines, 'END:VCALENDAR', ''].join('\r\n');
+}

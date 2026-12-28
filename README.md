@@ -1,0 +1,9 @@
+# Scheduler
+
+Installable web app that sets sleep and wake times from East London Mosque's Isha and Fajr **beginning** times.
+
+- Wake: Fajr start plus your offset.
+- Sleep: late enough to follow Isha, and no earlier than your sleep target needs.
+- `times.json` holds `[Fajr, Isha]` per date to 31 December 2027, from https://www.eastlondonmosque.org.uk/prayer-times. Add later years there, then bump `CACHE` in `sw.js`.
+
+No build step: serve the folder over HTTPS. Run `npm test` for the tests.
