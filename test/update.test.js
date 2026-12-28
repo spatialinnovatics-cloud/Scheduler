@@ -21,3 +21,8 @@ test('refuses another year, and tells unpublished from wrong', () => {
   assert.equal(r('12/28/2026', good).length, 5); assert.equal(r('12/28/2026', null), null);
   assert.throws(() => r('12/28/2025', good), /answer is for/); assert.throws(() => r('12/28/2026', '<table></table>'), /failed checks/);
 });
+test('expected times are labelled and cover 28 days with the published ones', async () => {
+  const { jamaahList } = await import('../plan.js'), load = f => JSON.parse(fs.readFileSync(new URL(`../${f}`, import.meta.url)));
+  const T = load('times.json'), e = load('expected.json').days; assert.equal(Object.keys(e).length, 24);
+  for (const d in e) { T[d][2] = e[d]; T[d][3] = true; const n = nightEnding(d, T, { ...DEFAULTS, wakeBy: 300, bedAt: 1320 }); assert.ok(n.total >= 420); assert.match(jamaahList(d, T)[0].title, /expected/); }
+});

@@ -58,6 +58,7 @@ function renderDay() {
   }));
   $('weekStudy').textContent = w.planned ? `Study this week: ${dur(w.study)} of ${dur(w.planned)} planned.${w.study < w.planned ? ' The rest does not fit without cutting sleep or other events.' : ''}` : '';
   if (d.night && !times[day][2] && day >= londonDate(new Date())) ($('dayNote').textContent = [plan.dayNotes[day], "Jama'ah times for this date are not published yet. The app checks for them every day."].filter(Boolean).join(' '));
+  if (times[day]?.[3]) $('dayNote').textContent = [plan.dayNotes[day], "Jama'ah times for this date are expected, based on last January. Confirm them with the mosque."].filter(Boolean).join(' ');
   if (!d.night) $('dayNote').textContent = 'No prayer times are stored for this date.';
 }
 
@@ -181,11 +182,13 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) { re
 // Latest data comes straight from the repository, where it is refreshed daily; the copy in the app is the fallback.
 const LIVE = 'https://raw.githubusercontent.com/spatialinnovatics-cloud/Scheduler/main/';
 let checked = '';
+const expected = await fetch('expected.json').then(r => r.json()).then(e => e.days).catch(() => ({}));
 async function loadTimes(base) {
   const [begins, jamaah] = await Promise.all(['times.json', 'jamaah.json'].map(async f => { const r = await fetch(base + f); if (!r.ok) throw new Error(f); return r.json(); }));
   const today = londonDate(new Date());
   if (!begins[today] || !jamaah.days || jamaah.checked < checked) throw new Error('not newer');
   for (const d in jamaah.days) if (begins[d]) begins[d][2] = jamaah.days[d];
+  for (const d in expected) if (begins[d] && !begins[d][2]) begins[d].push(expected[d], true);
   times = begins; checked = jamaah.checked;
   const age = (Date.now() - Date.parse(checked)) / (1440 * MIN);
   $('checked').textContent = `Prayer times last checked ${dayName(new Date(checked))} at ${londonTime(new Date(checked))}.` + (age > 3 ? " That is over 3 days ago, so confirm jama'ah times with the mosque." : '');

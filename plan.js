@@ -20,12 +20,12 @@ export const AFTER_JAMAAH = 20; // minutes to pray and get home before sleeping
 const MIN_REST = 20, EARLY_BED = 15;
 export const clock = m => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
 
-// Jamaah instants for one day, or null when none are stored. times[day] is [Fajr, Isha, jamaah?].
+// Jamaah instants for one day, or null when none are stored. times[day] is [Fajr, Isha, jamaah?, expected?].
 export const jamaahOn = (day, times) => times[day]?.[2]?.map(t => londonInstant(day, t)) || null;
 // What to show for each jamaah. Friday's Zuhr is Jumu'ah, whose listed times disagree, so it is a prompt and not a time.
 export const jamaahList = (day, times) => (jamaahOn(day, times) || []).map((at, i) => {
   const friday = i === 1 && new Date(day + 'T00:00Z').getUTCDay() === 5;
-  return { day, prayer: PRAYERS[i], at: friday ? londonInstant(day, '12:00') : at, title: friday ? "Jumu'ah today, confirm the time with the mosque" : `${PRAYERS[i]} jama'ah` };
+  return { day, prayer: PRAYERS[i], at: friday ? londonInstant(day, '12:00') : at, title: friday ? "Jumu'ah today, confirm the time with the mosque" : `${PRAYERS[i]} jama'ah${times[day][3] ? ', expected' : ''}` };
 });
 const after = at => at ? +at + AFTER_JAMAAH * MIN : 0;
 
