@@ -1,13 +1,20 @@
-import { DEFAULTS, MIN, londonTime, upcoming, toICS } from './plan.js';
+import { DEFAULTS, MIN, MIN_TARGET, londonTime, upcoming, toICS } from './plan.js';
 const $ = id => document.getElementById(id);
 const KEY = 'scheduler-settings';
 let s = { ...DEFAULTS }, times = {}, alarm = null;
 try {
   const saved = JSON.parse(localStorage.getItem(KEY)) || {};
   for (const k in DEFAULTS) if (Number.isFinite(saved[k])) s[k] = saved[k];
+  s.target = Math.max(MIN_TARGET, s.target);
 } catch { /* storage unavailable: use defaults */ }
 
 const dur = m => `${Math.floor(m / 60)}h ${String(m % 60).padStart(2, '0')}m`;
+const span = x => x.rest ? `${londonTime(x.rest.start)} to ${londonTime(x.up)}` : 'Not needed';
+// The next wake-up still to come: the Fajr wake, or the end of the second sleep.
+const nextWake = () => {
+  const now = new Date(), n = upcoming(now, times, s, 1)[0];
+  return n.wake > now ? { at: n.wake, label: 'Time to wake for Fajr' } : { at: n.up, label: 'Time to get up' };
+};
 const dayName = d => d.toLocaleDateString('en-GB', { timeZone: 'Europe/London', weekday: 'short', day: 'numeric', month: 'short' });
 
 function render() {
@@ -15,14 +22,14 @@ function render() {
   $('export').disabled = $('bedside').disabled = !n;
   $('rows').replaceChildren(...nights.map(x => {
     const tr = document.createElement('tr');
-    for (const v of [dayName(x.wake), londonTime(x.isha), londonTime(x.bed), londonTime(x.fajr), londonTime(x.wake), dur(x.sleep)])
+    for (const v of [dayName(x.wake), londonTime(x.isha), londonTime(x.bed), londonTime(x.fajr), londonTime(x.wake), span(x), dur(x.total)])
       tr.append(Object.assign(document.createElement('td'), { textContent: v }));
     return tr;
   }));
   if (!n) { $('note').textContent = 'No prayer times are stored for this date. The timetable needs updating.'; $('bed').textContent = $('wake').textContent = '--:--'; return; }
   $('bed').textContent = londonTime(n.bed); $('wake').textContent = londonTime(n.wake);
   $('isha').textContent = `Isha begins ${londonTime(n.isha)}`; $('fajr').textContent = `Fajr begins ${londonTime(n.fajr)}`;
-  $('note').textContent = n.short ? `${dur(n.sleep)} of sleep, ${dur(n.short)} under your target. Plan to rest again after Fajr or nap later.` : `${dur(n.sleep)} of sleep.`;
+  $('note').textContent = n.rest ? `Short night: ${dur(n.sleep)} before Fajr. Sleep again ${span(n)} for ${dur(n.total)} in total.` : `${dur(n.total)} of sleep.`;
 }
 
 for (const k in DEFAULTS) {
@@ -30,7 +37,7 @@ for (const k in DEFAULTS) {
   $(k).addEventListener('change', e => {
     s[k] = Number(e.target.value);
     try { localStorage.setItem(KEY, JSON.stringify(s)); } catch { /* not saved */ }
-    if (alarm && !alarm.ringing) alarm.at = upcoming(new Date(), times, s, 1)[0].wake;
+    if (alarm && !alarm.ringing) Object.assign(alarm, nextWake());
     render(); showAlarm();
   });
 }
@@ -50,7 +57,7 @@ async function keepAwake() {
 }
 function showAlarm() {
   $('bedside').textContent = alarm ? (alarm.ringing ? 'Stop alarm' : 'Cancel bedside alarm') : 'Start bedside alarm';
-  $('status').textContent = !alarm ? '' : alarm.ringing ? 'Time to wake for Fajr' :
+  $('status').textContent = !alarm ? '' : alarm.ringing ? alarm.label :
     `Set for ${londonTime(alarm.at)}. Keep this page open and the phone charging.` + (alarm.awake ? '' : ' This browser cannot keep the screen on, so turn off auto-lock.');
 }
 function beep() {
@@ -62,9 +69,12 @@ function beep() {
   }
 }
 $('bedside').onclick = () => {
+  if (alarm?.ringing && upcoming(new Date(), times, s, 1)[0]?.wake <= new Date()) {
+    Object.assign(alarm, nextWake(), { ringing: false }); showAlarm(); return; // carry on to the second wake
+  }
   if (alarm) { clearInterval(alarm.timer); alarm.lock?.release(); alarm.ctx.close(); alarm = null; showAlarm(); return; }
   const ctx = new AudioContext();
-  alarm = { ctx, at: upcoming(new Date(), times, s, 1)[0].wake, ringing: false };
+  alarm = { ctx, ...nextWake(), ringing: false };
   beep(); // audible test, and unlocks sound on iPhone
   alarm.timer = setInterval(() => {
     if (Date.now() >= +alarm.at) { if (!alarm.ringing) { alarm.ringing = true; showAlarm(); } beep(); }

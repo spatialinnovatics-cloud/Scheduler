@@ -13,18 +13,27 @@ export function londonInstant(day, time) {
   return londonDate(summer) === day && londonTime(summer) === time ? summer : utc;
 }
 
-export const DEFAULTS = { wakeOffset: 0, ishaBuffer: 45, target: 480 };
+export const DEFAULTS = { wakeOffset: 0, ishaBuffer: 45, target: 420, restGap: 45 };
+export const MIN_TARGET = 420; // never plan less than 7 hours
+const MIN_REST = 20;
 
 // The night that ends on the morning of `day`: last night's Isha, this morning's Fajr.
 export function nightEnding(day, times, s = DEFAULTS) {
+  const target = Math.max(MIN_TARGET, s.target);
   const before = times[addDays(day, -1)], after = times[day];
   if (!before || !after) return null;
   const isha = londonInstant(addDays(day, -1), before[1]);
   const fajr = londonInstant(day, after[0]);
   const wake = new Date(+fajr + s.wakeOffset * MIN);
-  const bed = new Date(Math.max(+isha + s.ishaBuffer * MIN, +wake - s.target * MIN));
+  const bed = new Date(Math.max(+isha + s.ishaBuffer * MIN, +wake - target * MIN));
   const sleep = Math.round((wake - bed) / MIN);
-  return { day, isha, fajr, bed, wake, sleep, short: Math.max(0, s.target - sleep) };
+  const short = target - sleep;
+  if (short <= 0) return { day, isha, fajr, bed, wake, sleep, rest: null, up: wake, total: sleep };
+  // Short night: make up the rest with a second sleep once Fajr has been prayed.
+  const start = new Date(Math.max(+wake, +fajr) + s.restGap * MIN);
+  const length = Math.max(short, MIN_REST);
+  const up = new Date(+start + length * MIN);
+  return { day, isha, fajr, bed, wake, sleep, rest: { start, length }, up, total: sleep + length };
 }
 
 export function upcoming(now, times, s, count) {
@@ -32,7 +41,7 @@ export function upcoming(now, times, s, count) {
   for (let day = londonDate(now); out.length < count; day = addDays(day, 1)) {
     const n = nightEnding(day, times, s);
     if (!n) break;
-    if (n.wake > now) out.push(n);
+    if (n.up > now) out.push(n);
   }
   return out;
 }
@@ -47,6 +56,10 @@ export function toICS(nights, now = new Date()) {
   for (const n of nights) {
     event('sleep', n, n.bed, 'Go to sleep', `Isha began ${londonTime(n.isha)}`);
     event('wake', n, n.wake, 'Wake for Fajr', `Fajr begins ${londonTime(n.fajr)}`);
+    if (n.rest) {
+      event('rest', n, n.rest.start, 'Go back to sleep', 'Second sleep to reach your target');
+      event('up', n, n.up, 'Get up', 'Sleep target reached');
+    }
   }
   return [...lines, 'END:VCALENDAR', ''].join('\r\n');
 }
