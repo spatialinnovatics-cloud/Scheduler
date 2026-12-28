@@ -15,28 +15,39 @@ export function londonInstant(day, time) {
 
 export const DEFAULTS = { wakeOffset: 0, ishaBuffer: 45, target: 420, restGap: 45, wakeBy: 0, bedAt: 0 }; // wakeBy and bedAt: minutes after midnight, 0 = off
 export const MIN_TARGET = 420; // never plan less than 7 hours
+export const PRAYERS = ['Fajr', 'Zuhr', 'Asr', 'Maghrib', 'Isha'];
+export const AFTER_JAMAAH = 20; // minutes to pray and get home before sleeping
 const MIN_REST = 20, EARLY_BED = 15;
 export const clock = m => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+
+// Jamaah instants for one day, or null when none are stored. times[day] is [Fajr, Isha, jamaah?].
+export const jamaahOn = (day, times) => times[day]?.[2]?.map(t => londonInstant(day, t)) || null;
+// What to show for each jamaah. Friday's Zuhr is Jumu'ah, whose listed times disagree, so it is a prompt and not a time.
+export const jamaahList = (day, times) => (jamaahOn(day, times) || []).map((at, i) => {
+  const friday = i === 1 && new Date(day + 'T00:00Z').getUTCDay() === 5;
+  return { day, prayer: PRAYERS[i], at: friday ? londonInstant(day, '12:00') : at, title: friday ? "Jumu'ah today, confirm the time with the mosque" : `${PRAYERS[i]} jama'ah` };
+});
+const after = at => at ? +at + AFTER_JAMAAH * MIN : 0;
 
 // The night that ends on the morning of `day`: last night's Isha, this morning's Fajr.
 export function nightEnding(day, times, s = DEFAULTS) {
   const target = Math.max(MIN_TARGET, s.target);
-  const before = times[addDays(day, -1)], after = times[day];
-  if (!before || !after) return null;
+  const before = times[addDays(day, -1)], morning = times[day];
+  if (!before || !morning) return null;
   const isha = londonInstant(addDays(day, -1), before[1]);
-  const fajr = londonInstant(day, after[0]);
+  const fajr = londonInstant(day, morning[0]);
   const wake = new Date(Math.min(+fajr + s.wakeOffset * MIN, s.wakeBy ? +londonInstant(day, clock(s.wakeBy)) : Infinity));
   let ideal = +wake - target * MIN;
   if (s.bedAt) { // keep the usual bedtime, unless going up to 15 minutes early avoids a second sleep
     const usual = +londonInstant(addDays(day, -1), clock(s.bedAt));
     if (usual - ideal > EARLY_BED * MIN) ideal = usual;
   }
-  const bed = new Date(Math.max(+isha + s.ishaBuffer * MIN, ideal));
+  const bed = new Date(Math.max(+isha + s.ishaBuffer * MIN, after(jamaahOn(addDays(day, -1), times)?.[4]), ideal));
   const sleep = Math.round((wake - bed) / MIN);
   const short = target - sleep;
   if (short <= 0) return { day, isha, fajr, bed, wake, sleep, rest: null, up: wake, total: sleep };
   // Short night: make up the rest with a second sleep once Fajr has been prayed.
-  const start = new Date(Math.max(+wake, +fajr) + s.restGap * MIN);
+  const start = new Date(Math.max(Math.max(+wake, +fajr) + s.restGap * MIN, after(jamaahOn(day, times)?.[0])));
   const length = Math.max(short, MIN_REST);
   const up = new Date(+start + length * MIN);
   return { day, isha, fajr, bed, wake, sleep, rest: { start, length }, up, total: sleep + length };
@@ -52,9 +63,10 @@ export function upcoming(now, times, s, count) {
   return out;
 }
 
+const JAMAAH_ALERT = 15;
 const esc = t => String(t).replace(/([\\;,])/g, '\\$1').replace(/\r?\n/g, '\\n');
 
-export function toICS(nights, now = new Date(), blocks = []) {
+export function toICS(nights, now = new Date(), blocks = [], jamaah = []) {
   const z = d => d.toISOString().replace(/[-:]|\.\d{3}/g, '');
   const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Scheduler//Fajr Isha//EN', 'X-WR-CALNAME:Sleep and wake'];
   const event = (kind, n, at, title, note) => lines.push('BEGIN:VEVENT', `UID:${kind}-${n.day}@scheduler`,
@@ -69,6 +81,7 @@ export function toICS(nights, now = new Date(), blocks = []) {
       event('up', n, n.up, 'Get up', 'Sleep target reached');
     }
   }
+  for (const { day, prayer, at, title } of jamaah) event(`jamaah-${prayer}`, { day }, new Date(+at - JAMAAH_ALERT * MIN), prayer === 'Zuhr' && title.startsWith('Jumu') ? title : `${title} at ${londonTime(at)}`, 'Wapping Noorani Masjid');
   blocks.forEach((b, i) => lines.push('BEGIN:VEVENT', `UID:block-${i}-${z(b.start)}@scheduler`, `DTSTAMP:${z(now)}`, `DTSTART:${z(b.start)}`, `DTEND:${z(b.end)}`,
     `SUMMARY:${esc(b.title)}`, ...(b.location ? [`LOCATION:${esc(b.location)}`] : []), ...(b.note ? [`DESCRIPTION:${esc(b.note)}`] : []), 'END:VEVENT'));
   return [...lines, 'END:VCALENDAR', ''].map(l => l.replace(/(.{70})(?=.)/gu, '$1\r\n ')).join('\r\n');

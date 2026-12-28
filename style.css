@@ -19,3 +19,4 @@ li time{font-variant-numeric:tabular-nums;font-size:.875rem;line-height:1.7;colo
 input{font:inherit;min-height:44px;width:62%;border-radius:8px;border:1px solid var(--line);background:#1a2740;color:var(--ink);padding:8px 12px}form button{margin-top:12px}
 dialog{background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:12px;width:min(22rem,calc(100% - 32px))}dialog::backdrop{background:#000a}dialog button+button,.file+button{margin-top:12px}[hidden]{display:none}
 .file{display:grid;gap:8px}.file input{width:100%}
+li.jamaah b{color:var(--ink);font-weight:600}

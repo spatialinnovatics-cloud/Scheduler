@@ -1,4 +1,4 @@
-import { DEFAULTS, MIN, MIN_TARGET, addDays, londonDate, londonTime, upcoming, toICS } from './plan.js';
+import { DEFAULTS, MIN, MIN_TARGET, addDays, jamaahList, londonDate, londonTime, upcoming, toICS } from './plan.js';
 import { planWeek, checkEvent, emptyPlan, mondayOf, readPlan, weekday } from './schedule.js';
 const $ = id => document.getElementById(id);
 const KEY = 'scheduler-settings', PLAN_KEY = 'scheduler-plan';
@@ -44,6 +44,7 @@ function renderDay() {
     const n = d.night;
     if (londonDate(n.bed) === day) items.push({ start: n.bed, end: n.wake, title: 'Sleep', cls: 'sleep' });
     mark(n.wake, 'Wake up'); mark(n.fajr, 'Fajr begins');
+    jamaahList(day, times).forEach(j => mark(j.at, j.title, 'mark jamaah'));
     if (n.rest) { items.push({ start: n.rest.start, end: n.up, title: 'Second sleep', cls: 'sleep' }); mark(n.up, 'Get up'); }
   }
   if (next) { mark(next.isha, 'Isha begins'); if (londonDate(next.bed) === day) items.push({ start: next.bed, end: next.wake, title: 'Sleep', cls: 'sleep' }); }
@@ -56,6 +57,7 @@ function renderDay() {
     return li;
   }));
   $('weekStudy').textContent = w.planned ? `Study this week: ${dur(w.study)} of ${dur(w.planned)} planned.${w.study < w.planned ? ' The rest does not fit without cutting sleep or other events.' : ''}` : '';
+  if (d.night && !times[day][2] && day >= londonDate(new Date())) ($('dayNote').textContent = [plan.dayNotes[day], "Jama'ah times for this date are not published here yet. They appear about a month ahead."].filter(Boolean).join(' '));
   if (!d.night) $('dayNote').textContent = 'No prayer times are stored for this date.';
 }
 
@@ -135,7 +137,10 @@ $('export').onclick = () => {
   const now = new Date(), end = +now + 30 * 1440 * MIN, blocks = [];
   for (let m = mondayOf(londonDate(now)); Date.parse(m) < end; m = addDays(m, 7))
     blocks.push(...planWeek(m, times, s, plan).days.flatMap(d => d.blocks).filter(b => !b.dropped && b.end > now && +b.start < end));
-  download(toICS(upcoming(now, times, s, 30), now, blocks), 'text/calendar', 'schedule.ics');
+  const jamaah = [];
+  for (let d = londonDate(now); Date.parse(d) < end; d = addDays(d, 1))
+    jamaah.push(...jamaahList(d, times).filter(j => j.at > now));
+  download(toICS(upcoming(now, times, s, 30), now, blocks, jamaah), 'text/calendar', 'schedule.ics');
 };
 
 // Bedside alarm: works only while this page stays open and the screen stays on.
@@ -171,12 +176,31 @@ $('bedside').onclick = () => {
   }, 1000);
   showAlarm(); keepAwake();
 };
-document.addEventListener('visibilitychange', () => { if (!document.hidden) { render(); keepAwake(); } });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { render(); keepAwake(); refresh(); } });
 
+// Latest data comes straight from the repository, where it is refreshed daily; the copy in the app is the fallback.
+const LIVE = 'https://raw.githubusercontent.com/spatialinnovatics-cloud/Scheduler/main/';
+let checked = '';
+async function loadTimes(base) {
+  const [begins, jamaah] = await Promise.all(['times.json', 'jamaah.json'].map(async f => { const r = await fetch(base + f); if (!r.ok) throw new Error(f); return r.json(); }));
+  const today = londonDate(new Date());
+  if (!begins[today] || !jamaah.days || jamaah.checked < checked) throw new Error('not newer');
+  for (const d in jamaah.days) if (begins[d]) begins[d][2] = jamaah.days[d];
+  times = begins; checked = jamaah.checked;
+  const age = (Date.now() - Date.parse(checked)) / (1440 * MIN);
+  $('checked').textContent = `Prayer times last checked ${dayName(new Date(checked))} at ${londonTime(new Date(checked))}.` + (age > 3 ? " That is over 3 days ago, so confirm jama'ah times with the mosque." : '');
+}
+async function refresh() {
+  try { await loadTimes(LIVE); } catch { return; } // offline or unavailable: keep what we have
+  if (alarm && !alarm.ringing) Object.assign(alarm, nextWake());
+  render(); renderDay(); showAlarm();
+}
 try {
-  const r = await fetch('times.json'); if (!r.ok) throw 0; times = await r.json();
+  await loadTimes('');
   if (!hasPlan) try { usePlan(readPlan(await (await fetch('starter.json')).text())); } catch { /* start with no events */ }
   render(); renderDay();
 } catch { $('note').textContent = 'Could not load the timetable. Reload to try again.'; }
+refresh();
 setInterval(render, MIN);
+setInterval(refresh, 60 * MIN);
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
